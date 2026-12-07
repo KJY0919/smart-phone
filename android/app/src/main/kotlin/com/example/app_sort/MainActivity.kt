@@ -26,6 +26,8 @@ class MainActivity : FlutterActivity() {
                         val state = JSONObject()
                             .put("assignments", JSONObject(assignments))
                             .put("favorites", JSONArray(favorites))
+                            .put("manual", JSONArray(call.argument<List<String>>("manual") ?: emptyList<String>()))
+                            .put("version", call.argument<Int>("version") ?: 0)
                         preferences.edit().putString("state", state.toString()).apply()
                         result.success(null)
                     }
@@ -75,6 +77,8 @@ class MainActivity : FlutterActivity() {
         rawAssignments.keys().forEach { key -> assignments[key] = rawAssignments.optString(key) }
         val rawFavorites = state.optJSONArray("favorites") ?: JSONArray()
         val favorites = (0 until rawFavorites.length()).map { rawFavorites.optString(it) }
-        return mapOf("assignments" to assignments, "favorites" to favorites)
+        val rawManual = state.optJSONArray("manual") ?: JSONArray()
+        val manual = (0 until rawManual.length()).map { rawManual.optString(it) }
+        return mapOf("assignments" to assignments, "favorites" to favorites, "manual" to manual, "version" to state.optInt("version", 0))
     }
 }
