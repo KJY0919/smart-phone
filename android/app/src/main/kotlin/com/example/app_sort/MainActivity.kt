@@ -3,6 +3,10 @@ package com.example.app_sort
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -61,6 +65,16 @@ class MainActivity : FlutterActivity() {
             mapOf(
                 "name" to info.loadLabel(packageManager).toString(),
                 "package" to info.activityInfo.packageName,
+                "icon" to try {
+                    val drawable = info.loadIcon(packageManager)
+                    val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                    drawable.setBounds(0, 0, 96, 96)
+                    drawable.draw(Canvas(bitmap))
+                    val bytes = ByteArrayOutputStream()
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+                    bitmap.recycle()
+                    Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+                } catch (_: Exception) { "" },
             )
         }.filter { it["package"] != packageName }
             .distinctBy { it["package"] }

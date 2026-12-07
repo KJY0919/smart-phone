@@ -11,11 +11,14 @@ const channel = MethodChannel('appsort/apps');
 const endpoint = 'https://krchoi.com/gemma4/v1/chat/completions';
 
 class PhoneApp {
-  const PhoneApp(this.name, this.packageName);
+  const PhoneApp(this.name, this.packageName, [this.icon]);
   final String name;
   final String packageName;
+  final Uint8List? icon;
   factory PhoneApp.fromMap(Map<dynamic, dynamic> value) =>
-      PhoneApp(value['name'] as String, value['package'] as String);
+      PhoneApp(value['name'] as String, value['package'] as String,
+          value['icon'] is String && (value['icon'] as String).isNotEmpty
+              ? base64Decode(value['icon'] as String) : null);
 }
 
 class AppSort extends StatelessWidget {
@@ -214,7 +217,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final app = filtered[i];
       return ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-        leading: CircleAvatar(backgroundColor: const Color(0xffeff4ff), child: Text(app.name.characters.first)),
+        leading: SizedBox(width: 44, height: 44, child: app.icon != null
+            ? Image.memory(app.icon!, fit: BoxFit.contain,
+                errorBuilder: (_, error, stack) => const Icon(Icons.apps))
+            : const Icon(Icons.apps, size: 32)),
         title: Text(app.name), subtitle: Text(assignments[app.packageName] ?? '미분류'),
         onTap: () => launch(app), onLongPress: () => changeCategory(app),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
