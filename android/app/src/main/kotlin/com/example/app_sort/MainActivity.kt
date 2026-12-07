@@ -1,0 +1,80 @@
+package com.example.app_sort
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
+import org.json.JSONObject
+
+class MainActivity : FlutterActivity() {
+    private val channelName = "appsort/apps"
+    private val preferences by lazy { getSharedPreferences("appsort", MODE_PRIVATE) }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "listApps" -> result.success(listApps())
+                    "getState" -> result.success(loadState())
+                    "saveState" -> {
+                        val assignments = call.argument<Map<String, String>>("assignments") ?: emptyMap()
+                        val favorites = call.argument<List<String>>("favorites") ?: emptyList()
+                        val state = JSONObject()
+                            .put("assignments", JSONObject(assignments))
+                            .put("favorites", JSONArray(favorites))
+                        preferences.edit().putString("state", state.toString()).apply()
+                        result.success(null)
+                    }
+                    "launchApp" -> {
+                        val packageName = call.argument<String>("package")
+                        val launch = packageName?.let { packageManager.getLaunchIntentForPackage(it) }
+                        if (launch == null) result.error("NOT_FOUND", "앱을 실행할 수 없습니다", null)
+                        else {
+                            try {
+                                startActivity(launch)
+                                result.success(null)
+                            } catch (error: Exception) {
+                                result.error("LAUNCH_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun listApps(): List<Map<String, String>> {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val activities = if (Build.VERSION.SDK_INT >= 33) {
+            packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(intent, 0)
+        }
+        return activities.map { info ->
+            mapOf(
+                "name" to info.loadLabel(packageManager).toString(),
+                "package" to info.activityInfo.packageName,
+            )
+        }.filter { it["package"] != packageName }
+            .distinctBy { it["package"] }
+    }
+
+    private fun loadState(): Map<String, Any> {
+        val state = try {
+            JSONObject(preferences.getString("state", "{}") ?: "{}")
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        val rawAssignments = state.optJSONObject("assignments") ?: JSONObject()
+        val assignments = mutableMapOf<String, String>()
+        rawAssignments.keys().forEach { key -> assignments[key] = rawAssignments.optString(key) }
+        val rawFavorites = state.optJSONArray("favorites") ?: JSONArray()
+        val favorites = (0 until rawFavorites.length()).map { rawFavorites.optString(it) }
+        return mapOf("assignments" to assignments, "favorites" to favorites)
+    }
+}
