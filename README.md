@@ -1,5 +1,13 @@
 # AppSort
 
+## 15주차 제출 자료
+
+- [기획 문서](plan.txt)
+- [진행 과정](process.txt)
+- [테스트 내용 1 — 즐겨찾기 및 실제 앱 아이콘](Screenshot1.jpg)
+- [테스트 내용 2 — 교통·지도 카테고리 필터](Screenshot2.jpg)
+- [테스트 내용 3 — 홈 카테고리 및 앱 수](Screenshot3.jpg)
+
 [Android APK 다운로드](https://github.com/KJY0919/smart-phone/raw/refs/heads/main/downloads/AppSort.apk)
 
 홈 화면에서 카테고리 카드를 누르면 해당 앱을 볼 수 있습니다. 하단 메뉴로 전체 앱, 즐겨찾기, 설정을 이동합니다.
